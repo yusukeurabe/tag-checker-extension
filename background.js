@@ -132,6 +132,13 @@ function record(tabId, results, gtagLoad) {
     if (r.kind === "load") {
       v.loaded = true;
     } else {
+      // 同じ発火の続きの通信（dedupe キーが一致）は数えない
+      if (r.dedupe) {
+        const seen = (st.seen ||= []);
+        if (seen.includes(r.dedupe)) continue;
+        seen.push(r.dedupe);
+        if (seen.length > MAX_EVENTS) seen.splice(0, seen.length - MAX_EVENTS);
+      }
       v.hitCount++;
       for (const e of r.events) {
         v.events.push({ name: e.name, detail: e.detail || "", id: r.ids[0] || "", t: now });

@@ -107,14 +107,30 @@
           const id = qp(u, "id");
           return /^AW-/i.test(id) ? { kind: "load", ids: [id], events: [] } : null;
         }
+        // 1回のタグ発火で、googleadservices / doubleclick の送信に続けて
+        // google.com・google.co.jp への送信（1p-conversion / 1p-user-list）も起きる。
+        // どれも同じ random 値を持つので、それを使って1回の発火として数える（dedupe）。
+        const random = qp(u, "random");
         let m = /\/pagead\/(?:conversion|1p-conversion)\/(\d+)\/?/.exec(u.pathname);
         if (m && /googleadservices\.com$|^www\.google\./.test(u.hostname)) {
           const label = qp(u, "label");
-          return { kind: "hit", ids: ["AW-" + m[1]], events: [{ name: "conversion", detail: label ? "label: " + label : "" }] };
+          return {
+            kind: "hit",
+            ids: ["AW-" + m[1]],
+            events: [{ name: "conversion", detail: label ? "label: " + label : "" }],
+            dedupe: random ? `conv:${m[1]}:${label}:${random}` : "",
+          };
         }
         m = /\/pagead\/(?:viewthroughconversion|1p-user-list)\/(\d+)\/?/.exec(u.pathname);
         if (m) {
-          return { kind: "hit", ids: ["AW-" + m[1]], events: [{ name: "remarketing", detail: "" }] };
+          // en=gtag.config は Google タグの初期設定による送信（リマーケティングタグ本体とは別）
+          const viaConfig = qp(u, "en") === "gtag.config" || /(^|;)event=gtag\.config(;|$)/.test(qp(u, "data"));
+          return {
+            kind: "hit",
+            ids: ["AW-" + m[1]],
+            events: [{ name: "remarketing", detail: viaConfig ? "gtag.config" : "" }],
+            dedupe: random ? `rmkt:${m[1]}:${random}` : "",
+          };
         }
         return null;
       },
