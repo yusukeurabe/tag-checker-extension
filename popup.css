@@ -125,7 +125,8 @@ details.redirects li { word-break: break-all; font-size: 11px; font-family: ui-m
 .dot.fired { background: var(--ok); }
 .dot.loaded { background: var(--warn); }
 .v-name { font-weight: 600; flex: 1; }
-.v-ids { display: flex; flex-wrap: wrap; gap: 4px; padding-left: 16px; }
+.v-ids { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-left: 16px; }
+.id-label { color: var(--muted); font-size: 11px; }
 .chip {
   font-family: ui-monospace, Consolas, monospace; font-size: 11px;
   background: var(--surface-2); border-radius: 4px; padding: 0 5px;
