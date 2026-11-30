@@ -10,7 +10,7 @@ A Chrome extension that shows which ad and analytics tags fire on the current pa
 |---|---|
 | Google Tag Manager | `gtm.js` の読み込み（コンテナID） |
 | Google Analytics 4 | `gtag/js?id=G-…` の読み込み、`/g/collect`（イベント名・測定ID。まとめ送信、サーバーサイド GTM など自社ドメイン経由の送信にも対応） |
-| Google 広告 | コンバージョン（ラベル付き）、リマーケティング |
+| Google 広告 | コンバージョン（ラベル付き）、リマーケティング（1回の発火で google.com・google.co.jp にも続けて送られる通信は、まとめて1回と数える） |
 | Meta ピクセル | `/tr`（イベント名・ピクセルID。POST にも対応） |
 | Yahoo!広告 | `ytag.js`、`b9x.yahoo.co.jp` への送信（コンバージョン・リターゲティングを推定） |
 | LINE Tag | `tr.line.me` |
