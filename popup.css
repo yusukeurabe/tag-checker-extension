@@ -127,6 +127,10 @@ details.redirects li { word-break: break-all; font-size: 11px; font-family: ui-m
 .v-name { font-weight: 600; flex: 1; }
 .v-ids { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-left: 16px; }
 .id-label { color: var(--muted); font-size: 11px; }
+.src { font-size: 10.5px; border-radius: 4px; padding: 0 5px; margin-right: 4px; }
+.src.gtm { color: var(--accent); background: var(--accent-soft); }
+.src.direct { color: var(--ok); background: var(--ok-soft); }
+.src.either { color: var(--muted); background: var(--surface-2); }
 .chip {
   font-family: ui-monospace, Consolas, monospace; font-size: 11px;
   background: var(--surface-2); border-radius: 4px; padding: 0 5px;

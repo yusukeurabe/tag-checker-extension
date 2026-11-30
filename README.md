@@ -21,6 +21,16 @@ A Chrome extension that shows which ad and analytics tags fire on the current pa
 
 検出したタグには、種類が分かるラベル付きでIDを表示します（例：GA4 は「測定ID G-XXXXXXXXXX」、GTM は「コンテナID GTM-XXXXXXX」、Google 広告は「コンバージョンID AW-XXXXXXXXX」）。
 
+GA4・Google 広告は、ID の横に設置方法も表示します。
+
+| 表示 | 判定の根拠 |
+|---|---|
+| GTM経由 | その ID の `gtag.js` が GTM から読み込まれた（URL に `cx=c` などが付いている） |
+| 直接設置（gtag.js） | その ID の `gtag.js` がページに直接書かれている |
+| GTM経由（推定） | その ID の `gtag.js` 読み込みは見えないが、GTM があり、直接書かれた `gtag.js` がない（GTM 標準の Google 広告タグなど） |
+| 直接設置（推定） | GTM がなく、直接書かれた `gtag.js`（`GT-` などの ID を含む）がある |
+| GTM／直接設置 判定不可 | GTM と直接書かれた `gtag.js` の両方があり、どちらで設定されているか分からない |
+
 Status: **Fired**（送信あり）/ **Loaded, not fired**（タグは読み込まれたが送信なし）/ Not detected（未検出）
 
 ## Click parameter check / パラメータ落ちチェック

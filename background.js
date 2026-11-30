@@ -30,7 +30,7 @@ function ensureLoaded() {
 }
 
 function newState(url, initialUrl, chain, partial = false) {
-  return { url, initialUrl, chain, partial, startedAt: Date.now(), vendors: {} };
+  return { url, initialUrl, chain, partial, startedAt: Date.now(), vendors: {}, gtag: {} };
 }
 
 function scheduleSave(tabId) {
@@ -103,20 +103,27 @@ chrome.webNavigation.onCommitted.addListener(async (d) => {
 chrome.webRequest.onBeforeRequest.addListener(
   (d) => {
     if (d.tabId < 0) return;
+    const gtagLoad = TC.googleTagLoad(d.url);
     const results = TC.classify(d.url, d.requestBody);
-    if (!results) return;
-    ensureLoaded().then(() => record(d.tabId, results));
+    if (!results && !gtagLoad) return;
+    ensureLoaded().then(() => record(d.tabId, results || [], gtagLoad));
   },
   { urls: TC.allHosts() },
   ["requestBody"]
 );
 
-function record(tabId, results) {
+function record(tabId, results, gtagLoad) {
   let st = tabs.get(tabId);
   if (!st) {
     // 拡張機能を入れる前から開いていたページ（途中からの記録）
     st = newState("", "", [], true);
     tabs.set(tabId, st);
+  }
+  // gtag.js の読み込み元（GTM 経由か直接設置か）。GT- など一覧に出ない ID も判定材料として残す
+  if (gtagLoad) {
+    st.gtag ||= {};
+    // 同じ ID が両方から読み込まれた場合は、直接設置を優先して表示する
+    if (st.gtag[gtagLoad.id] !== "direct") st.gtag[gtagLoad.id] = gtagLoad.via;
   }
   const now = Date.now();
   for (const r of results) {

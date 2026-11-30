@@ -57,6 +57,7 @@
       id: "ga4",
       name: { en: "Google Analytics 4", ja: "Google アナリティクス 4" },
       idLabel: { en: "Measurement ID", ja: "測定ID" },
+      googleTag: true,
       hosts: [
         "*://www.googletagmanager.com/*",
         "*://*.google-analytics.com/*",
@@ -93,6 +94,7 @@
       id: "gads",
       name: { en: "Google Ads", ja: "Google 広告" },
       idLabel: { en: "Conversion ID", ja: "コンバージョンID" },
+      googleTag: true,
       hosts: [
         "*://www.googletagmanager.com/*",
         "*://www.googleadservices.com/*",
@@ -309,7 +311,41 @@
     return out;
   }
 
+  // Google タグ（gtag.js）の読み込み元を判定する。
+  // GTM のコンテナが読み込んだ gtag.js には cx=c や gtm= が付き、ページに直接書いた gtag.js には付かない。
+  // → { id, via: "gtm" | "direct" } / 該当しなければ null
+  function googleTagLoad(urlString) {
+    let u;
+    try {
+      u = new URL(urlString);
+    } catch (e) {
+      return null;
+    }
+    if (u.hostname !== "www.googletagmanager.com" || u.pathname !== "/gtag/js") return null;
+    const id = qp(u, "id");
+    if (!id) return null;
+    const viaGtm = u.searchParams.get("cx") === "c" || u.searchParams.has("gtm");
+    return { id, via: viaGtm ? "gtm" : "direct" };
+  }
+
+  // Google 系タグの ID が「GTM 経由」か「直接設置（gtag.js）」かを判定する
+  // st … タブの記録（gtag: { id: "gtm"|"direct" }、vendors.gtm.ids）
+  // → "gtm" | "direct" … 読み込みURLで確認できた
+  //   "gtm?" | "direct?" … 読み込みURLは見えないが、ページ上の状況から推定
+  //   "either" … GTM と直接設置の gtag.js が両方あり、どちらか判定できない
+  //   "" … 判定材料なし
+  function googleTagSource(st, id) {
+    const gtag = (st && st.gtag) || {};
+    if (gtag[id]) return gtag[id];
+    const hasGtm = !!(st && st.vendors && st.vendors.gtm && st.vendors.gtm.ids.length);
+    const hasDirect = Object.values(gtag).includes("direct");
+    if (hasGtm && !hasDirect) return "gtm?";
+    if (!hasGtm && hasDirect) return "direct?";
+    if (hasGtm && hasDirect) return "either";
+    return "";
+  }
+
   const allHosts = () => [...new Set(VENDORS.flatMap((v) => v.hosts))];
 
-  root.TAG_CHECKER = { VENDORS, TRACKING_PARAMS, classify, trackingParamsOf, allHosts };
+  root.TAG_CHECKER = { VENDORS, TRACKING_PARAMS, classify, googleTagLoad, googleTagSource, trackingParamsOf, allHosts };
 })(typeof self !== "undefined" ? self : this);
