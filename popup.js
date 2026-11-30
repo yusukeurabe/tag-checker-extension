@@ -38,6 +38,20 @@
       reportHead: "Ad Tag Checker report",
       reportPage: "Page",
       reportLanded: "Landing URL",
+      src: {
+        gtm: "via GTM",
+        "gtm?": "via GTM (inferred)",
+        direct: "Direct (gtag.js)",
+        "direct?": "Direct (inferred)",
+        either: "GTM or direct",
+      },
+      srcHint: {
+        gtm: "This tag's gtag.js was loaded by a GTM container.",
+        "gtm?": "No gtag.js was placed directly on the page and GTM is present, so this tag is most likely set up in GTM.",
+        direct: "This tag's gtag.js is placed directly on the page (not via GTM).",
+        "direct?": "No GTM is present and a gtag.js is placed directly on the page, so this tag is most likely set up there.",
+        either: "Both GTM and a directly placed gtag.js are present, so the source can't be told apart.",
+      },
     },
     ja: {
       title: "広告タグチェッカー",
@@ -67,6 +81,20 @@
       reportHead: "広告タグチェッカーの結果",
       reportPage: "ページ",
       reportLanded: "最初に開いたURL",
+      src: {
+        gtm: "GTM経由",
+        "gtm?": "GTM経由（推定）",
+        direct: "直接設置（gtag.js）",
+        "direct?": "直接設置（推定）",
+        either: "GTM／直接設置 判定不可",
+      },
+      srcHint: {
+        gtm: "このタグの gtag.js は GTM のコンテナから読み込まれています。",
+        "gtm?": "ページに直接書かれた gtag.js がなく GTM があるため、GTM で設定されている可能性が高いです。",
+        direct: "このタグの gtag.js はページに直接書かれています（GTM 経由ではありません）。",
+        "direct?": "GTM がなく、ページに直接書かれた gtag.js があるため、そこで設定されている可能性が高いです。",
+        either: "GTM と直接書かれた gtag.js の両方があるため、どちらで設定されているか判定できません。",
+      },
     },
   };
 
@@ -97,6 +125,7 @@
         "https://shop.example.com/lp/serum?utm_source=google&utm_medium=cpc",
       ],
       partial: false,
+      gtag: { "G-XYZ987ABC": "gtm" },
       vendors: {
         gtm: { loaded: true, hitCount: 0, ids: ["GTM-AB12CD3"], events: [] },
         ga4: { loaded: true, hitCount: 3, ids: ["G-XYZ987ABC"], events: [ev("page_view", 12, "G-XYZ987ABC"), ev("scroll", 6, "G-XYZ987ABC"), ev("view_item", 4, "G-XYZ987ABC")] },
@@ -127,6 +156,15 @@
       else if (after[k] !== before[k]) status = "changed";
       return { key: k, value: before[k], status };
     });
+  }
+
+  // Google 系タグの ID の横に「GTM経由／直接設置」を表示する
+  function srcTag(v, id) {
+    if (!v.googleTag) return "";
+    const src = TC.googleTagSource(state, id);
+    if (!src) return "";
+    const cls = src.startsWith("gtm") ? "gtm" : src.startsWith("direct") ? "direct" : "either";
+    return `<span class="src ${cls}" title="${esc(t().srcHint[src])}">${esc(t().src[src])}</span>`;
   }
 
   function summarizeEvents(events) {
@@ -234,7 +272,7 @@
               <span class="tag ${status === "fired" ? "ok" : "warn"}">${esc(status === "fired" ? T.fired : T.loadedOnly)}</span>
               ${hasLog ? `<span class="chev" aria-hidden="true">▶</span>` : ""}
             </span>
-            ${s.ids.length ? `<span class="v-ids">${v.idLabel ? `<span class="id-label">${esc(L(v.idLabel))}</span>` : ""}${s.ids.map((id) => `<span class="chip">${esc(id)}</span>`).join("")}</span>` : ""}
+            ${s.ids.length ? `<span class="v-ids">${v.idLabel ? `<span class="id-label">${esc(L(v.idLabel))}</span>` : ""}${s.ids.map((id) => `<span class="chip">${esc(id)}</span>${srcTag(v, id)}`).join("")}</span>` : ""}
             ${ev.length ? `<span class="v-events">${ev.map((e) => `<b>${esc(e)}</b>`).join(", ")}</span>` : ""}
           </button>
           ${hasLog
@@ -285,7 +323,11 @@
       const s = state.vendors[v.id];
       const st = vendorStatus(v, s);
       if (st === "none") { missing.push(L(v.name)); continue; }
-      const ids = s.ids.length ? ` (${v.idLabel ? L(v.idLabel) + ": " : ""}${s.ids.join(", ")})` : "";
+      const idText = (id) => {
+        const src = v.googleTag ? TC.googleTagSource(state, id) : "";
+        return src ? `${id} [${T.src[src]}]` : id;
+      };
+      const ids = s.ids.length ? ` (${v.idLabel ? L(v.idLabel) + ": " : ""}${s.ids.map(idText).join(", ")})` : "";
       const ev = summarizeEvents(s.events);
       lines.push(`- ${L(v.name)}${ids}: ${st === "fired" ? T.fired : T.loadedOnly}${ev.length ? " / " + ev.join(", ") : ""}`);
     }
