@@ -9,7 +9,7 @@ A Chrome extension that shows which ad and analytics tags fire on the current pa
 | Tag | 判定に使う通信 |
 |---|---|
 | Google Tag Manager | `gtm.js` の読み込み（コンテナID） |
-| Google Analytics 4 | `/g/collect`（イベント名・測定ID。まとめ送信にも対応） |
+| Google Analytics 4 | `gtag/js?id=G-…` の読み込み、`/g/collect`（イベント名・測定ID。まとめ送信、サーバーサイド GTM など自社ドメイン経由の送信にも対応） |
 | Google 広告 | コンバージョン（ラベル付き）、リマーケティング |
 | Meta ピクセル | `/tr`（イベント名・ピクセルID。POST にも対応） |
 | Yahoo!広告 | `ytag.js`、`b9x.yahoo.co.jp` への送信（コンバージョン・リターゲティングを推定） |
@@ -18,6 +18,8 @@ A Chrome extension that shows which ad and analytics tags fire on the current pa
 | X（Twitter）ピクセル | `/i/adsct` |
 | Microsoft 広告（UET） | `bat.bing.com/action`（イベント・金額） |
 | SmartNews 広告 | `smartnews-ads.com` |
+
+検出したタグには、種類が分かるラベル付きでIDを表示します（例：GA4 は「測定ID G-XXXXXXXXXX」、GTM は「コンテナID GTM-XXXXXXX」、Google 広告は「コンバージョンID AW-XXXXXXXXX」）。
 
 Status: **Fired**（送信あり）/ **Loaded, not fired**（タグは読み込まれたが送信なし）/ Not detected（未検出）
 

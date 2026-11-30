@@ -234,7 +234,7 @@
               <span class="tag ${status === "fired" ? "ok" : "warn"}">${esc(status === "fired" ? T.fired : T.loadedOnly)}</span>
               ${hasLog ? `<span class="chev" aria-hidden="true">▶</span>` : ""}
             </span>
-            ${s.ids.length ? `<span class="v-ids">${s.ids.map((id) => `<span class="chip">${esc(id)}</span>`).join("")}</span>` : ""}
+            ${s.ids.length ? `<span class="v-ids">${v.idLabel ? `<span class="id-label">${esc(L(v.idLabel))}</span>` : ""}${s.ids.map((id) => `<span class="chip">${esc(id)}</span>`).join("")}</span>` : ""}
             ${ev.length ? `<span class="v-events">${ev.map((e) => `<b>${esc(e)}</b>`).join(", ")}</span>` : ""}
           </button>
           ${hasLog
@@ -285,7 +285,7 @@
       const s = state.vendors[v.id];
       const st = vendorStatus(v, s);
       if (st === "none") { missing.push(L(v.name)); continue; }
-      const ids = s.ids.length ? ` (${s.ids.join(", ")})` : "";
+      const ids = s.ids.length ? ` (${v.idLabel ? L(v.idLabel) + ": " : ""}${s.ids.join(", ")})` : "";
       const ev = summarizeEvents(s.events);
       lines.push(`- ${L(v.name)}${ids}: ${st === "fired" ? T.fired : T.loadedOnly}${ev.length ? " / " + ev.join(", ") : ""}`);
     }

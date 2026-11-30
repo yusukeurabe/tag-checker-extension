@@ -42,6 +42,7 @@
     {
       id: "gtm",
       name: { en: "Google Tag Manager", ja: "Google タグマネージャー" },
+      idLabel: { en: "Container ID", ja: "コンテナID" },
       hosts: ["*://www.googletagmanager.com/*"],
       match(u) {
         if (u.hostname === "www.googletagmanager.com" && u.pathname === "/gtm.js") {
@@ -55,26 +56,34 @@
     {
       id: "ga4",
       name: { en: "Google Analytics 4", ja: "Google アナリティクス 4" },
+      idLabel: { en: "Measurement ID", ja: "測定ID" },
       hosts: [
         "*://www.googletagmanager.com/*",
         "*://*.google-analytics.com/*",
         "*://analytics.google.com/*",
+        // サーバーサイド GTM・ファーストパーティ配信など、自社ドメイン経由の送信
+        "*://*/g/collect*",
+        "*://*/*/g/collect*",
       ],
       match(u, body) {
         if (u.hostname === "www.googletagmanager.com" && u.pathname === "/gtag/js") {
           const id = qp(u, "id");
           return /^G-/i.test(id) ? { kind: "load", ids: [id], events: [] } : null;
         }
-        if (/(^|\.)google-analytics\.com$|^analytics\.google\.com$/.test(u.hostname) && /\/g\/collect$/.test(u.pathname)) {
+        if (/\/g\/collect$/.test(u.pathname)) {
           const tid = qp(u, "tid");
+          const isGoogle = /(^|\.)google-analytics\.com$|^analytics\.google\.com$/.test(u.hostname);
+          // Google 以外のドメインは、GA4 の測定ID（G-）付きの送信だけを GA4 とみなす
+          if (!isGoogle && !/^G-/i.test(tid)) return null;
+          const via = isGoogle ? "" : "via " + u.hostname;
           const events = [];
-          if (u.searchParams.get("en")) events.push({ name: u.searchParams.get("en"), detail: "" });
+          if (u.searchParams.get("en")) events.push({ name: u.searchParams.get("en"), detail: via });
           // まとめて送られた場合は本文に1行ずつ入っている
           for (const line of bodyText(body).split(/\r?\n/)) {
             const m = /(?:^|&)en=([^&]+)/.exec(line);
-            if (m) events.push({ name: decodeURIComponent(m[1]), detail: "" });
+            if (m) events.push({ name: decodeURIComponent(m[1]), detail: via });
           }
-          if (!events.length) events.push({ name: "hit", detail: "" });
+          if (!events.length) events.push({ name: "hit", detail: via });
           return { kind: "hit", ids: [tid].filter(Boolean), events };
         }
         return null;
@@ -83,6 +92,7 @@
     {
       id: "gads",
       name: { en: "Google Ads", ja: "Google 広告" },
+      idLabel: { en: "Conversion ID", ja: "コンバージョンID" },
       hosts: [
         "*://www.googletagmanager.com/*",
         "*://www.googleadservices.com/*",
@@ -110,6 +120,7 @@
     {
       id: "meta",
       name: { en: "Meta Pixel", ja: "Meta ピクセル" },
+      idLabel: { en: "Pixel ID", ja: "ピクセルID" },
       hosts: ["*://connect.facebook.net/*", "*://www.facebook.com/tr*", "*://facebook.com/tr*"],
       match(u, body) {
         if (u.hostname === "connect.facebook.net" && /fbevents\.js$/.test(u.pathname)) {
@@ -129,6 +140,7 @@
     {
       id: "yahoo",
       name: { en: "Yahoo! Ads", ja: "Yahoo!広告" },
+      idLabel: { en: "ID", ja: "ID" },
       hosts: ["*://s.yimg.jp/*", "*://*.yahoo.co.jp/*"],
       match(u) {
         if (u.hostname === "s.yimg.jp" && /\/ytag\.js$/.test(u.pathname)) {
@@ -155,6 +167,7 @@
     {
       id: "line",
       name: { en: "LINE Tag", ja: "LINE Tag" },
+      idLabel: { en: "Tag ID", ja: "タグID" },
       hosts: ["*://d.line-scdn.net/*", "*://tr.line.me/*"],
       match(u) {
         if (u.hostname === "d.line-scdn.net" && /line_tag/.test(u.pathname)) {
@@ -171,6 +184,7 @@
     {
       id: "tiktok",
       name: { en: "TikTok Pixel", ja: "TikTok ピクセル" },
+      idLabel: { en: "Pixel code", ja: "ピクセルコード" },
       hosts: ["*://analytics.tiktok.com/*"],
       match(u, body) {
         if (/\/pixel\/events\.js$/.test(u.pathname)) {
@@ -196,6 +210,7 @@
     {
       id: "x",
       name: { en: "X (Twitter) Pixel", ja: "X（Twitter）ピクセル" },
+      idLabel: { en: "Pixel ID", ja: "ピクセルID" },
       hosts: ["*://static.ads-twitter.com/*", "*://analytics.twitter.com/*", "*://t.co/i/adsct*"],
       match(u) {
         if (u.hostname === "static.ads-twitter.com" && /uwt\.js$/.test(u.pathname)) {
@@ -215,6 +230,7 @@
     {
       id: "uet",
       name: { en: "Microsoft Ads (UET)", ja: "Microsoft 広告（UET）" },
+      idLabel: { en: "UET tag ID", ja: "UETタグID" },
       hosts: ["*://bat.bing.com/*"],
       match(u) {
         if (/\/bat\.js$/.test(u.pathname)) return { kind: "load", ids: [], events: [] };
@@ -233,6 +249,7 @@
     {
       id: "smartnews",
       name: { en: "SmartNews Ads", ja: "SmartNews 広告" },
+      idLabel: { en: "Pixel ID", ja: "ピクセルID" },
       hosts: ["*://*.smartnews-ads.com/*"],
       match(u) {
         if (/pixel\.js$/.test(u.pathname)) return { kind: "load", ids: [], events: [] };
